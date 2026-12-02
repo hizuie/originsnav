@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotel Navigator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <div id="navwin"><canvas id="nav" width="363" height="453" aria-label="Hotel Navigator"></canvas></div>
+</main>
+
+<div id="view" role="group" aria-label="View">
+  <button data-zoom="1">1x</button><button data-zoom="2">2x</button><button data-zoom="3">3x</button>
+</div>
+<button id="toolbtn" title="Open the Navigator"><img src="assets/sprites/navigator_inactive.png" alt="Navigator"></button>
+<div id="errors" role="alert"></div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+<script src="page.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
