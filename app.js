@@ -3,7 +3,7 @@
 const X0 = 14,
   X1 = NAV_W - 16,
   PY1 = NAV_H - 16;
-const TY = 85;
+const TY = 87;
 
 const STORE = 'habbo-navigator-mock-v10';
 
@@ -156,7 +156,6 @@ function toggleFav(id) {
 function drawFrame() {
   E.ctx.drawImage(E.img.chrome, 0, 0);
   rrect(10, TY - 7, 351, 441, 5, COL.panel, COL.black, 'blbr');
-  E.ctx.drawImage(S.tab === 'public' ? E.img.top_public : E.img.top_rooms, 3, 26);
   hit(11, 29, 170, TY - 29, {
     id: 'tab:public',
     onClick: () => {
@@ -189,8 +188,8 @@ function emptyNote(y, a, b) {
   for (const [i, l] of wrap(b, 250).entries()) text(64, y + 24 + i * 11, l, COL.dim);
 }
 
-const BOX_Y = TY + 22,
-  CX0 = 19,
+const BOX_Y = TY + 22;
+const CX0 = 19,
   CX1 = 331;
 
 function publicGroups() {
@@ -258,76 +257,7 @@ function overflowChips(name, copies, cap, x0, y, label, x1, gates) {
 
 const ROW_X0 = X0 + 6;
 
-const GUEST_ICONS = [
-  ['search', 'gi_search', 'gi_search_grey'],
-  ['fav', 'star_all', 'star_all_grey'],
-];
 const GUEST_BOTTOM = 440;
-const GUEST_DD_X1 = CX0 + 152;
-function drawRoomLists() {
-  if (S.rooms.view === 'edit') return drawRoomForm();
-  if (S.rooms.view === 'wings') return drawWingsPage();
-  rrect(10, TY + 17, 351, 441, 5, COL.page, COL.black, 'blbr');
-  hotelViewBar();
-  const v = S.rooms.view;
-  scrollArea(
-    'guest',
-    11,
-    BOX_Y,
-    349,
-    GUEST_BOTTOM,
-    S.guestH || 300,
-    () => {
-      const rowY = BOX_Y + 4;
-      guestTopRow(rowY);
-      let y = rowY + 27;
-      rect(CX0, y, CX1, y, COL.line);
-      y += 7;
-      y =
-        v === 'search'
-          ? guestSearch(y)
-          : v === 'own'
-            ? guestOwn(y)
-            : v === 'fav'
-              ? guestFav(y)
-              : S.rooms.cat === 'all'
-                ? guestOverview(y)
-                : guestCategory(y);
-      S.guestH = y - BOX_Y + 6;
-      guestDropdown(rowY);
-    },
-    [336, BOX_Y + 2, GUEST_BOTTOM - 3],
-  );
-}
-
-function ownRoomsButton(x, y) {
-  const id = 'ownrooms',
-    on = S.rooms.view === 'own' || S.rooms.view === 'edit' || S.rooms.view === 'wings',
-    lit = on || isHover(id),
-    label = 'Own Room(s)';
-  const icon = lit ? 'gi_own' : 'gi_own_blue_grey';
-  const w = 7 + sw(icon) + 5 + tw(label) + 9,
-    ink = lit ? COL.black : '#474747';
-  capBox(x + 1, y + 1, x + w, 20, 'rgba(0, 0, 0, 0.12)', 'rgba(0, 0, 0, 0.12)');
-  capBox(x, y, x + w - 1, 20, lit ? COL.panel : '#b9b9b9', ink);
-  spr(icon, x + 7, y + 10 - (sh(icon) >> 1));
-  text(x + 7 + sw(icon) + 5, y + 7, label, ink);
-  hit(x, y, w, 20, {
-    id,
-    onClick: () => {
-      S.rooms.view = S.rooms.view === 'own' ? null : 'own';
-      S.rooms.wing = null;
-      SCROLL.guest = 0;
-      E.focus = null;
-    },
-  });
-}
-
-function sideLink(id, xRight, y, label, onClick) {
-  const w = tw(label);
-  text(xRight - w + 1, y, label, isHover(id) ? COL.teal : UI.link, { ul: true });
-  hit(xRight - w - 1, y - 2, w + 4, 12, { id, onClick });
-}
 
 const roomsWithSpace = list => (S.hideFull ? list.filter(r => r.owner === 'you' || r.count < r.cap) : list);
 const guestTitle = (y, t) => {
@@ -350,23 +280,6 @@ function catRow(id, x0, y, x1, name, busy, onClick) {
 }
 
 const ownerName = r => (r.owner === 'you' ? ME : r.owner);
-
-function guestWing(y, w) {
-  sideLink('wingback', CX1, y, 'Your Rooms', () => {
-    S.rooms.wing = null;
-    SCROLL.guest = 0;
-  });
-  y = guestTitle(y, w);
-  const rooms = OWN.filter(r => r.wing === w);
-  rooms.forEach(r => {
-    y += guestRow(r, y, 'own', CX1 + 1);
-  });
-  if (!rooms.length) {
-    emptyNote(y + 6, 'This wing is empty.', 'Edit a room to move it into this wing.');
-    y += 66;
-  }
-  return y;
-}
 
 function guestList(cat) {
   if (cat === 'top')
@@ -445,20 +358,6 @@ function formReturn() {
   S.rooms.wing = d ? d.fromWing : null;
   E.focus = null;
   S.dd = null;
-}
-
-function formChrome(title, onReturn) {
-  const rowY = BOX_Y + 4,
-    y = rowY + 27;
-  rrect(10, TY + 17, 351, FORM_BOTTOM, 5, COL.page, COL.black, 'blbr');
-  rect(15, FORM_BOTTOM + 1, 346, FORM_BOTTOM + 1, '#9bbcc7');
-  rect(14, FORM_BOTTOM + 1, 14, FORM_BOTTOM + 1, '#9bbcc7');
-  rect(16, FORM_BOTTOM + 2, 345, FORM_BOTTOM + 2, '#9bbcc7');
-  hotelViewBar();
-  guestTopRow(rowY);
-  rect(CX0, y, CX1, y, COL.line);
-  text(CX0, y + 7, title, COL.black, { bold: true });
-  return y + 26;
 }
 
 function okButton(id, x, y, onClick) {
@@ -556,8 +455,7 @@ function openWingsPage() {
 function drawWingsPage() {
   const w = S.rooms.wingsDraft,
     x = FX0,
-    xr = FX1,
-    rowY = BOX_Y + 4;
+    xr = FX1;
   const back = () => {
     S.rooms.view = 'own';
     S.rooms.wing = null;
@@ -693,7 +591,6 @@ function drawWingsPage() {
     save();
     back();
   });
-  guestDropdown(rowY);
 }
 
 function drawDialogWindow() {

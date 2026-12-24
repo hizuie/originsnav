@@ -28,97 +28,71 @@ setInterval(() => {
       q.count = Math.min(q.cap, Math.max(0, q.count + Math.round((Math.random() - 0.5) * 4)));
 }, 3500);
 
-function guestDropdown(rowY) {
-  if (S.rooms.view === 'search') return searchBar(rowY);
-  if (['own', 'edit', 'wings'].includes(S.rooms.view)) return ownDropdown(rowY);
-  dropDown('guestcat', CX0, rowY, GUEST_DD_X1, S.rooms.cat, GUEST_CATEGORIES, k => {
-    S.rooms.cat = k;
-    S.rooms.view = null;
-    S.rooms.open.cat = null;
-    SCROLL.guest = 0;
-    E.focus = null;
-  });
+function guestHome() {
+  Object.assign(S.rooms, { view: null, wing: null, cat: 'all', query: '' });
+  S.rooms.open.cat = null;
+  S.dd = null;
+  E.inputs.search.value = '';
+  E.focus = null;
+  SCROLL.guest = 0;
 }
+function guestView(k) {
+  const on = S.rooms.view === k && !S.rooms.wing;
+  Object.assign(S.rooms, { view: on ? null : k, wing: null, cat: 'all', query: '' });
+  for (const q in S.rooms.open) S.rooms.open[q] = null;
+  S.dd = null;
+  E.inputs.search.value = '';
+  E.focus = !on && k === 'search' ? 'search' : null;
+  SCROLL.guest = 0;
+}
+const GBTN_Y = TY - 3,
+  PANEL_Y = GBTN_Y + 26;
 
-GLYPHS.dd_arrow = ['#########', '.#######.', '..#####..', '...###...', '....#....'];
-function ownDropdown(rowY) {
-  const id = 'guestcat',
-    x0 = CX0,
-    x1 = GUEST_DD_X1,
-    lit = isHover(id),
-    ink = lit ? COL.black : '#474747';
-  capBox(x0, rowY, x1, 20, lit ? null : '#b9b9b9', ink);
-  for (let y = rowY + 3; y <= rowY + 17; y += 2) rect(x1 - 17, y, x1 - 17, y, ink);
-  glyph(x1 - 13, rowY + 8, 'dd_arrow', ink);
-  text(x0 + 8, rowY + 7, 'All Categories', ink);
-  hit(x0, rowY, x1 - x0 + 1, 20, {
-    id,
+function guestButtons(state) {
+  spr('gb_' + state, 3, GBTN_Y);
+  [
+    ['search', 11],
+    ['own', 125],
+    ['fav', 239],
+  ].forEach(([k, x]) => hit(x, GBTN_Y + 2, 113, 24, { id: 'gbtn:' + k, onClick: () => guestView(k) }));
+}
+function guestPanel() {
+  rect(11, PANEL_Y, 350, PANEL_Y + 39, COL.panel);
+  spr('gb_panel', 3, PANEL_Y + 40);
+  return PANEL_Y + 45;
+}
+function ownBar() {
+  rect(11, PANEL_Y, 350, PANEL_Y + 19, COL.panel);
+  spr('gb_foot', 3, PANEL_Y + 20);
+  E.ctx.drawImage(E.img.bar_public, 26, 3, 19, 11, 29, PANEL_Y + 5, 19, 11);
+  text(50, PANEL_Y + 7, 'Own Rooms', '#336666', { bold: true });
+  hit(11, PANEL_Y, 340, 21, {
+    id: 'ownbar',
     onClick: () => {
-      Object.assign(S.rooms, { view: null, wing: null, cat: 'all' });
-      S.rooms.open.cat = null;
-      SCROLL.guest = 0;
+      Object.assign(S.rooms, { view: 'own', wing: null });
+      S.rooms.open.own = null;
+      S.dd = null;
       E.focus = null;
-      S.dd = id;
+      SCROLL.guest = 0;
     },
   });
+  return PANEL_Y + 27;
 }
-
-GLYPHS.mag = ['.###....', '#...#...', '#...#...', '#...#...', '.####...', '....##..', '.....##.', '......##'];
-function searchBar(rowY) {
-  const x0 = CX0,
-    x1 = GUEST_DD_X1,
-    h = 20,
-    ty = rowY + 7,
-    tx = x0 + 8,
-    right = x1 - 21;
-  const go = () => {
-    S.rooms.query = E.inputs.search.value.trim();
-    S.rooms.open.search = null;
-    E.focus = null;
-    SCROLL.guest = 0;
-  };
+function searchPanel() {
+  const end = guestPanel(),
+    go = () => {
+      S.rooms.query = E.inputs.search.value.trim();
+      S.rooms.open.search = null;
+      E.focus = null;
+      SCROLL.guest = 0;
+    };
   E.inputs.search.onEnter = go;
-  capBox(x0, rowY, x1, h, null);
-  dotsV(x1 - 17, rowY + 3, rowY + 17);
-  glyph(x1 - 12, rowY + 6, 'mag', isHover('dosearch') ? COL.teal : COL.black);
-  hit(x1 - 16, rowY, 17, h, { id: 'dosearch', onClick: go });
-  const v = E.inputs.search.value,
-    focused = E.focus === 'search',
-    off = Math.max(0, tw(v) + 2 - (right - tx));
-  pushView(x0 + 4, rowY + 1, right, rowY + h - 2, 0, 0);
-  const w = v ? text(tx - off, ty, v, COL.black) : 0;
-  if (!v && !focused) text(tx, ty, 'Room or Habbo name', COL.mid);
-  if (focused && E.caretOn) rect(tx - off + w, ty - 1, tx - off + w, ty + 9, COL.black);
-  popView();
-  hit(x0, rowY, x1 - 16 - x0, h, {
-    id: 'input:search',
-    cursor: 'text',
-    onClick: () => {
-      E.focus = 'search';
-    },
-  });
-}
-
-function guestTopRow(rowY) {
-  const v = S.rooms.view;
-  GUEST_ICONS.forEach(([k, on, off], i) => {
-    const cx = CX1 - 9 - (1 - i) * 22,
-      id = 'gicon:' + k,
-      lit = v === k || isHover(id),
-      sp = lit ? on : off;
-    spr(sp, cx - (sw(sp) >> 1), rowY + 10 - (sh(sp) >> 1));
-    hit(cx - 10, rowY, 21, 21, {
-      id,
-      onClick: () => {
-        S.rooms.view = v === k ? null : k;
-        if (S.rooms.view === 'search') S.rooms.cat = 'all';
-        SCROLL.guest = 0;
-        E.focus = S.rooms.view === 'search' ? 'search' : null;
-        S.dd = null;
-      },
-    });
-  });
-  ownRoomsButton(GUEST_DD_X1 + 6, rowY);
+  text(23, PANEL_Y + 10, 'Search rooms by Habbo name or room name.', COL.black);
+  field('search', 16, PANEL_Y + 23, 265, E.inputs.search.value, { fill: COL.page });
+  button('dosearch', 292, PANEL_Y + 22, 'Search', { h: 17, w: 51, onClick: go });
+  if (!isPress('dosearch')) spr('gb_searchbtn', 292, PANEL_Y + 22);
+  if (S.rooms.query) text(ROW_X0 + 9, end + 9, 'Search Results.', COL.black, { bold: true });
+  return end + 20;
 }
 
 function guestOverview(y) {
@@ -139,7 +113,7 @@ function guestOverview(y) {
   const start = S.rooms.recAt || 0,
     recs = roomsWithSpace([0, 1, 2].map(i => picks[(start + i) % n]));
   recs.forEach(r => {
-    y += guestRow(r, y, 'rec', CX1 + 1) + 3;
+    y += guestRow(r, y, 'rec', CX1 + 1) + 1;
   });
   if (!recs.length) {
     text(CX0, y + 2, 'Every recommended room is full right now.', COL.mid);
@@ -156,9 +130,23 @@ function guestOverview(y) {
   };
   const busy = id => blockRooms(id).some(g => g.count > 0),
     mid = (ROW_X0 + CX1 + 1) >> 1;
-  catBlock('gcat:QUEST', ROW_X0, mid - 3, y, 'quest_icon', 'Quests', busy('QUEST'), open('QUEST'));
-  catBlock('gcat:EC', mid + 3, CX1 + 1, y, 'ec', 'EC Events', busy('EC'), open('EC'));
-  y += CAT_BLOCK_H + 6;
+
+  const blocks = [];
+  if (!S.questsDone && !S.rooms.noQuests) blocks.push(['QUEST', 'quest_icon', 'Quests']);
+  if (!S.rooms.noEc) blocks.push(['EC', 'ec', 'EC Events']);
+  blocks.forEach(([id, icon, label], i) =>
+    catBlock(
+      'gcat:' + id,
+      i ? mid + 3 : ROW_X0,
+      i < blocks.length - 1 ? mid - 3 : CX1 + 1,
+      y,
+      icon,
+      label,
+      busy(id),
+      open(id),
+    ),
+  );
+  if (blocks.length) y += CAT_BLOCK_H + 6;
   for (const [id, name] of ROOM_CATS) {
     const busy = GUEST.some(g => g.cat === id && g.count > 0);
     catRow('gcat:' + id, ROW_X0, y, CX1 + 1, name, busy, () => {
@@ -206,24 +194,20 @@ function guestCategory(y) {
 }
 
 function guestFav(y) {
-  y = guestTitle(y, 'Favourites');
+  y = guestTitle(y, 'Favourite Guest Rooms');
   const mine = [...FAV]
     .reverse()
     .map(id => anyRoom(id) || QUEST_ROOMS.find(q => q.id === id))
     .filter(r => r && r.cat !== 'EC');
-  const rooms = roomsWithSpace(mine);
-  rooms.forEach(r => {
+  mine.forEach(r => {
     y += guestRow(r, y, 'fav', CX1 + 1);
   });
-  if (!rooms.length) {
-    if (mine.length)
-      emptyNote(y + 6, 'Your favourite rooms are all full.', 'Press "Show Full Rooms" to see them anyway.');
-    else
-      emptyNote(
-        y + 6,
-        'No favourites yet.',
-        'Press the star on any guest room and it will wait for you here.',
-      );
+  if (!mine.length) {
+    emptyNote(
+      y + 6,
+      'No favourites yet.',
+      'Press the thumb on any guest room and it will wait for you here.',
+    );
     y += 66;
   }
   return y;
@@ -231,47 +215,45 @@ function guestFav(y) {
 
 function guestSearch(y) {
   const q = (S.rooms.query || '').toLowerCase();
-  if (!q) {
-    y = guestTitle(y, 'Search Guest Rooms');
-    text(CX0, y, '...', COL.dim);
-    return y + 15;
-  }
+  if (!q) return y;
   const has = s => s.toLowerCase().includes(q);
-  const all = roomsWithSpace(GUEST.concat(QUEST_ROOMS, OWN));
-  const byName = all.filter(r => has(r.name));
-  const byOwner = all.filter(r => has(ownerName(r)) && !byName.includes(r));
-  const blocks = [];
-  if (byName.length) blocks.push(['Guest Rooms called "' + S.rooms.query + '"', byName]);
-  for (const o of [...new Set(byOwner.map(ownerName))])
-    blocks.push(['Rooms owned by ' + o, byOwner.filter(r => ownerName(r) === o)]);
-  for (const [title, list] of blocks) {
-    y = guestTitle(y, fit(title, CX1 - CX0, true));
-    list.forEach(r => {
-      y += guestRow(r, y, 'search', CX1 + 1);
-    });
-    y += 6;
-  }
-  if (!blocks.length) {
-    text(CX0, y, fit('No guest rooms found for "' + S.rooms.query + '".', CX1 - CX0), COL.black);
-    y += 14;
+  const all = GUEST.concat(QUEST_ROOMS, OWN),
+    byName = all.filter(r => has(r.name));
+  const found = byName.concat(all.filter(r => has(ownerName(r)) && !byName.includes(r)));
+  found.forEach(r => {
+    y += guestRow(r, y, 'search', CX1 + 1);
+  });
+  if (!found.length) {
+    text(23, y + 6, 'Your search did not match any rooms', COL.black);
+    y += 20;
   }
   return y;
 }
 
-const OWN_BTN_H = 18;
+function ownPanel() {
+  if (S.rooms.wing && WINGS.includes(S.rooms.wing)) return ownBar();
+  const end = guestPanel(),
+    y = PANEL_Y + 22;
+  text(22, PANEL_Y + 10, 'Here you can create your own room!', COL.black);
+  spr('roomomatic', 317, PANEL_Y + 5);
+  const x = button('create', 16, y, 'Create Room', { h: 17, onClick: () => roomPage(null) }) + 6;
+  button('wings', x, y, 'Manage Wings', { h: 17, onClick: openWingsPage });
+  return end;
+}
 function guestOwn(y) {
-  if (S.rooms.wing && WINGS.includes(S.rooms.wing)) return guestWing(y, S.rooms.wing);
-  y += 3;
-  const ww = tw('Manage Wings', true) + 16,
-    cw = tw('Create Room', true) + 16,
-    wx = CX1 - 8 - ww + 1,
-    cx = wx - 5 - cw;
-  const by = y - 5,
-    rom = 'roomomatic_small';
-  spr(rom, cx - 5 - sw(rom), by + ((OWN_BTN_H - sh(rom)) >> 1));
-  button('create', cx, by, 'Create Room', { h: OWN_BTN_H, onClick: () => roomPage(null) });
-  button('wings', wx, by, 'Manage Wings', { h: OWN_BTN_H, onClick: openWingsPage });
-  y = guestTitle(y, 'Your Rooms') + 3;
+  const wing = S.rooms.wing && WINGS.includes(S.rooms.wing) ? S.rooms.wing : null;
+  y = guestTitle(y, wing || 'Your Rooms');
+  if (wing) {
+    const rooms = OWN.filter(r => r.wing === wing);
+    rooms.forEach(r => {
+      y += guestRow(r, y, 'own', CX1 + 1);
+    });
+    if (!rooms.length) {
+      emptyNote(y + 6, 'This wing is empty.', 'Edit a room to move it into this wing.');
+      y += 66;
+    }
+    return y;
+  }
   for (const w of WINGS) {
     const busy = OWN.some(r => r.wing === w && r.count > 0);
     catRow('wing:' + w, ROW_X0, y, CX1 + 1, w, busy, () => {
@@ -328,12 +310,19 @@ function guestRow(r, y, key, x1) {
 }
 
 const DOOR_PIC = { open: 'door_open', bell: 'door_closed', pw: 'door_password' };
-const INFO_TX = 64;
-function roomInfoLines(r, x0, x1) {
-  return r.desc ? wrap(r.desc, x1 - 8 - (x0 + INFO_TX)).slice(0, 4) : [];
+const INFO_W = CX1 + 2 - ROW_X0,
+  INFO_TX = 43,
+  INFO_FILL = '#e7e7e7';
+function roomInfoLines(r) {
+  const w = INFO_W - INFO_TX;
+  return [
+    wrap(r.name, w - (r.cat === 'EC' ? 8 : 25), true).slice(0, 2),
+    r.desc ? wrap(r.desc, w - 8).slice(0, 4) : [],
+  ];
 }
-function roomInfoH(r, x0, x1) {
-  return Math.max(78, 45 + roomInfoLines(r, x0, x1).length * 11);
+function roomInfoH(r) {
+  const [n, d] = roomInfoLines(r);
+  return Math.max(62, 37 + n.length * 11 + d.length * 11 + (r.owner === 'you' ? 4 : 0));
 }
 function rowH(r, key) {
   const x0 = ROW_X0,
@@ -341,40 +330,42 @@ function rowH(r, key) {
   return S.rooms.open[key] === r.id ? 18 + roomInfoH(r, x0, x1) + 8 : 18;
 }
 
-function drawRoomInfo(r, x0, x1, y, key) {
-  const h = roomInfoH(r, x0, x1),
+function drawRoomInfo(r, x0, xr, y, key) {
+  const x1 = x0 + INFO_W - 1,
+    h = roomInfoH(r),
     own = r.owner === 'you',
-    ec = r.cat === 'EC',
-    tx = x0 + INFO_TX;
+    tx = x0 + INFO_TX,
+    [names, lines] = roomInfoLines(r);
   rrect(x0 + 1, y + 1, x1 + 1, y + h + 1, 3, COL.shade);
-  rrect(x0, y, x1, y + h, 3, bubbleFill(), COL.black);
-  bubbleNotch(x0 + 30, y);
-  const door = DOOR_PIC[r.door] || 'door_open';
-  spr(door, x0 + 8 + ((48 - sw(door)) >> 1), y + h - 7 - sh(door));
-  let yy = y + 8,
-    right = 8;
-  if (!ec) {
+  rrect(x0, y, x1, y + h, 3, INFO_FILL, COL.black);
+  bubbleNotch(x0 + 20, y, INFO_FILL);
+  const door = (DOOR_PIC[r.door] || 'door_open') + '_s';
+  spr(door, x0 + 5 + ((32 - sw(door)) >> 1), y + ((h + 1 - sh(door)) >> 1));
+  if (r.cat !== 'EC') {
     const fid = 'gfav:' + key + r.id;
-    spr(FAV.has(r.id) || isHover(fid) ? 'star_on' : 'star_off', x1 - 18, yy - 2);
-    hit(x1 - 21, yy - 4, 17, 15, { id: fid, onClick: () => toggleFav(r.id) });
-    right += 16;
+    spr(FAV.has(r.id) || isHover(fid) ? 'ic_thumb_on' : 'gi_fav_grey', x1 - 19, y + 8);
+    hit(x1 - 22, y + 5, 19, 18, { id: fid, onClick: () => toggleFav(r.id) });
   }
-  text(tx, yy, fit(r.name, x1 - tx - right, true), COL.black, { bold: true });
-  yy += 13;
-  for (const l of roomInfoLines(r, x0, x1)) {
+  let yy = y + 11;
+  for (const l of names) {
+    text(tx, yy, l, COL.black, { bold: true });
+    yy += 11;
+  }
+  yy += 1;
+  for (const l of lines) {
     text(tx, yy, l, COL.black);
     yy += 11;
   }
-  const oy = y + h - 21;
+  const oy = y + h - (own ? 23 : 22);
   text(tx + text(tx, oy + 4, 'Owner: ', COL.dim), oy + 4, ownerName(r), COL.black);
   if (own) {
     const mw = tw('Modify', true) + 12;
-    button('modify:' + key + r.id, x1 - 7 - mw, oy, 'Modify', { small: true, onClick: () => roomPage(r) });
+    button('modify:' + key + r.id, x1 - 5 - mw, oy, 'Modify', { small: true, onClick: () => roomPage(r) });
   } else {
     const fid = 'report:' + key + r.id,
       red = REPORTED.has(r.id) || isHover(fid);
-    spr(red ? 'flag_on' : 'flag_off', x1 - 20, oy + 1);
-    hit(x1 - 21, oy, 15, 15, {
+    spr(red ? 'flag_on' : 'flag_off', x1 - 18, oy);
+    hit(x1 - 19, oy - 1, 15, 15, {
       id: fid,
       onClick: () => {
         REPORTED.add(r.id);
@@ -391,8 +382,7 @@ function roomPage(r) {
 }
 
 function drawRoomForm() {
-  const d = S.rooms.form,
-    rowY = BOX_Y + 4;
+  const d = S.rooms.form;
   d.banned = d.banned || [];
   const submit = () => {
     const name = E.inputs.rname.value.trim();
@@ -497,7 +487,6 @@ function drawRoomForm() {
       },
     });
   okButton('form:ok', 337 - tw('OK', true) - 24, by, submit);
-  guestDropdown(rowY);
 }
 
 function roomFormPage2(d, top) {
@@ -648,8 +637,7 @@ const GB_CORNER = [
   [347, 1],
 ];
 const GB_H = 18;
-function backBar(label, onClick) {
-  const y = TY + GB_H;
+function backBar(label, onClick, y = TY + GB_H) {
   E.ctx.drawImage(E.img.bar_public, 3, y);
   GB_CORNER.forEach(([x, dy]) => rect(3 + x, y + dy, 3 + x, y + dy, '#9bbcc7'));
   rect(47, y + 2, 115, y + 13, COL.panel);
@@ -659,16 +647,25 @@ function backBar(label, onClick) {
 
 function drawRooms() {
   if (S.settings) return drawSettings();
-  if (S.rooms.view || S.rooms.cat === 'all') return drawRoomLists();
-  const top = BOX_Y + GB_H;
+  const v = S.rooms.view;
+  if (v === 'edit' || v === 'wings') return v === 'edit' ? drawRoomForm() : drawWingsPage();
+  const inCat = !v && S.rooms.cat !== 'all';
   rrect(10, TY + 17, 351, 441, 5, COL.page, COL.black, 'blbr');
-  hotelViewBar();
-  backBar('Guest Rooms', () => {
-    S.rooms.cat = 'all';
-    S.rooms.open.cat = null;
-    S.dd = null;
-    SCROLL.guest = 0;
-  });
+  guestButtons(v || 'none');
+  let top = PANEL_Y + 22;
+  if (v === 'fav') top = PANEL_Y + 2;
+  else if (v === 'search') top = searchPanel();
+  else if (v === 'own') top = ownPanel();
+  else {
+    if (inCat) backBar('Guest Rooms', guestHome, PANEL_Y);
+    else {
+      E.ctx.drawImage(E.img.bar_public, 3, PANEL_Y);
+      barHit('hotelview2', PANEL_Y, () => {});
+    }
+    hideFullLink('hidefull2', 344, PANEL_Y + 4);
+  }
+  const list =
+    { search: guestSearch, own: guestOwn, fav: guestFav }[v] || (inCat ? guestCategory : guestOverview);
   scrollArea(
     'guest',
     11,
@@ -677,14 +674,18 @@ function drawRooms() {
     GUEST_BOTTOM,
     S.guestH || 300,
     () => {
-      const rowY = top + 4;
-      guestTopRow(rowY);
-      let y = rowY + 27;
-      rect(CX0, y, CX1, y, COL.line);
-      y = guestCategory(y + 7);
-      S.guestH = y - top + 6;
-      guestDropdown(rowY);
+      S.guestH = list(top + (v === 'search' ? 0 : v ? 7 : 4)) - top + 6;
     },
-    [336, top + 2, GUEST_BOTTOM - 3],
+    [336, top + (v === 'search' ? 0 : 2), GUEST_BOTTOM - 3],
   );
+}
+
+function formChrome(title) {
+  rrect(10, TY + 17, 351, FORM_BOTTOM, 5, COL.page, COL.black, 'blbr');
+  rect(14, FORM_BOTTOM + 1, 346, FORM_BOTTOM + 1, '#9bbcc7');
+  rect(16, FORM_BOTTOM + 2, 345, FORM_BOTTOM + 2, '#9bbcc7');
+  guestButtons('own');
+  const y = ownBar() + 4;
+  text(CX0, y, title, COL.black, { bold: true });
+  return y + 19;
 }

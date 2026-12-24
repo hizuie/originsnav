@@ -67,7 +67,7 @@ function loadImage(src, tries) {
 }
 
 async function loadAssets() {
-  const json = name => fetch('assets/' + name + '.json').then(r => r.json());
+  const json = name => fetch('assets/' + name + '.json', { cache: 'no-cache' }).then(r => r.json());
   const [font, smeta, photoKeys] = await Promise.all([json('font'), json('sprites'), json('photos')]);
   E.font = font;
   E.spriteMeta = smeta;
@@ -78,7 +78,7 @@ async function loadAssets() {
         E.atlas[s] = im;
       }),
     );
-  for (const n of ['chrome', 'top_public', 'top_rooms', 'bar_public', 'boxtop'])
+  for (const n of ['chrome', 'bar_public', 'boxtop'])
     jobs.push(
       loadImage('assets/' + n + '.png').then(im => {
         E.img[n] = im;

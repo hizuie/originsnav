@@ -9,6 +9,8 @@ try {
   S.pub.view = saved.view === 'list' ? 'list' : 'tiles';
   S.todo.hidden = !!saved.todoHidden;
   S.pub.allOpen = !!saved.allOpen;
+  S.rooms.noQuests = !!saved.noQuests;
+  S.rooms.noEc = !!saved.noEc;
   if (saved.friends === 'fav' || saved.friends === 'none') S.todo.friends = saved.friends;
 } catch {}
 function saveSettings() {
@@ -20,6 +22,8 @@ function saveSettings() {
         todoHidden: S.todo.hidden,
         allOpen: !!S.pub.allOpen,
         friends: S.todo.friends,
+        noQuests: !!S.rooms.noQuests,
+        noEc: !!S.rooms.noEc,
       }),
     );
   } catch {}
@@ -97,11 +101,6 @@ function viewToggle(id, x, y, g, on, onClick) {
 function barHit(id, y, onClick) {
   hit(11, y, 340, 17, { id, onClick });
 }
-function hotelViewBar() {
-  E.ctx.drawImage(E.img.bar_public, 3, TY);
-  barHit('hotelview2', TY, () => {});
-  hideFullLink('hidefull2', 344, TY + 4);
-}
 
 S.pub.page = null;
 const CAT_H = 19,
@@ -123,9 +122,12 @@ function pubCatBar(c, x0, x1, y) {
 
 const SKILL_CAT = { id: 'skills', name: 'Skills' };
 const skillRooms = () => ['fishing', 'gardening'].flatMap(k => PUBLIC.filter(r => (r.skills || [])[0] === k));
+
+const ALSO_GAMES = ['rumble', 'lido'];
 function publicSections() {
   const groups = publicGroups().map(([c, l]) => [c, c || S.pub.show === 'fav' ? l : welcomeFirst(l)]),
     skills = visible(skillRooms());
+  for (const g of groups) if (g[0] && g[0].id === 'games') g[1] = g[1].concat(visible(ALSO_GAMES.map(pub)));
   if (S.pub.show !== 'fav' && skills.length)
     groups.splice(groups.length && !groups[0][0] ? 1 : 0, 0, [SKILL_CAT, skills]);
   return groups;
@@ -168,7 +170,9 @@ function drawPublic() {
         y += 6;
       }
 
-      text(CX0, y + 6, page ? page.name : fav ? 'Favourites' : 'Public Spaces', COL.black, { bold: true });
+      text(CX0, y + 6, page ? page.name : fav ? 'Favourite Public Spaces' : 'Public Spaces', COL.black, {
+        bold: true,
+      });
       hit(sx - 2, y - 1, 21, 21, {
         id: 'favfilter',
         onClick: () => {
@@ -178,7 +182,7 @@ function drawPublic() {
           S.pub.page = null;
         },
       });
-      spr(fav || isHover('favfilter') ? 'star_all' : 'star_all_grey', sx, y + 1);
+      spr(fav || isHover('favfilter') ? 'ic_thumb_on' : 'gi_fav_grey', sx + 2, y + 2);
       const setView = v => () => {
         if (S.pub.view !== v) {
           S.pub.view = v;
@@ -186,8 +190,8 @@ function drawPublic() {
           saveSettings();
         }
       };
-      viewToggle('view:list', sx - 19, y + 4, 'v_list', list, setView('list'));
-      viewToggle('view:tiles', sx - 35, y + 4, 'v_tiles', !list, setView('tiles'));
+      viewToggle('view:list', sx - 14, y + 4, 'v_list', list, setView('list'));
+      viewToggle('view:tiles', sx - 30, y + 4, 'v_tiles', !list, setView('tiles'));
       if (S.pub.toHead) {
         SCROLL.home = S.todo.hidden ? 0 : y - top - 8;
         S.pub.toHead = false;
@@ -198,8 +202,8 @@ function drawPublic() {
         cats = fav || page ? [] : groups.filter(([c]) => c);
       S.pubPos = {};
       const drawRooms = (c, rooms) => {
-        place = c === SKILL_CAT ? 'skills:' : '';
         for (const r of rooms) {
+          place = c === SKILL_CAT ? 'skills:' : c && r.cat !== c.id ? c.id + ':' : '';
           const open = isOpen(r),
             at = y,
             seen = S.pubPos[r.id];
@@ -243,7 +247,7 @@ function drawPublic() {
           emptyNote(
             y + 6,
             'No favourite public rooms yet.',
-            'Open a room and press its star to keep it here.',
+            'Open a room and press its thumb to keep it here.',
           );
         else
           emptyNote(y + 6, 'Every room here is full right now.', 'Press "Show Full Rooms" to see them all.');
@@ -490,10 +494,10 @@ function pickPublic(r) {
 function bubbleFill() {
   return '#dfe5e7';
 }
-function bubbleNotch(cx, y) {
+function bubbleNotch(cx, y, fill = bubbleFill()) {
   notch(cx, y);
-  for (let i = 1; i <= 5; i++) rect(cx - i + 1, y - 5 + i, cx + i - 1, y - 5 + i, bubbleFill());
-  rect(cx - 4, y, cx + 4, y, bubbleFill());
+  for (let i = 1; i <= 5; i++) rect(cx - i + 1, y - 5 + i, cx + i - 1, y - 5 + i, fill);
+  rect(cx - 4, y, cx + 4, y, fill);
 }
 function bigTile(r, x, y, w) {
   const { rowPill, rowHover } = UI,
@@ -521,7 +525,7 @@ function bigTileBody(r, x, y, w) {
   const fav = FAVPUB.includes(r.id),
     fid = 'pfav:' + r.id,
     sx = x1 - 16;
-  spr(fav || isHover(fid) ? 'star_on' : 'star_off', sx, y + 6);
+  spr(fav || isHover(fid) ? 'ic_thumb_on' : 'gi_fav_grey', sx - 2, y + 5);
   hit(sx - 3, y + 3, 17, 17, {
     id: fid,
     onClick: () => {
@@ -549,8 +553,10 @@ function bigTileBody(r, x, y, w) {
   }
   yy = Math.max(yy, y + 71) + 5;
   if (multi) return subTiles(r, x + 4, x1 - 4, yy);
-  if (r.copies && r.copies.length > 1)
-    return overflowChips(r.name, r.copies, r.cap, x + 7, yy, null, x1 - 6, r.gates) + 3;
+  if (r.copies && r.copies.length > 1) {
+    rect(x + 7, yy, x1 - 6, yy, '#bebebe');
+    return overflowChips(r.name, r.copies, r.cap, x + 7, yy + 6, null, x1 - 6, r.gates) + 3;
+  }
   return yy;
 }
 
@@ -819,10 +825,12 @@ function drawCog() {
 }
 function drawWindow() {
   drawFrame();
-  if (S.settings) {
-    E.ctx.drawImage(E.img.top_rooms, 3, 26);
-    E.ctx.drawImage(E.img.top_public, 179, 0, 178, 59, 182, 26, 178, 59);
-  }
+  rect(131, 5, 230, 21, COL.frame);
+  E.ctx.drawImage(E.img.chrome, 131, 5, 100, 11, 131, 9, 100, 11);
+  if (S.settings || (S.tab === 'rooms' && S.rooms.view)) {
+    spr('tabs_rooms', 3, 26);
+    E.ctx.drawImage(E.sprites.tabs_public, 179, 0, 178, 61, 182, 26, 178, 61);
+  } else spr(S.tab === 'public' ? 'tabs_public' : 'tabs_rooms', 3, 26);
   rect(74, 51, 160, 64, S.tab === 'public' && !S.settings ? COL.panel : COL.tabOff);
   text(76, 54, 'Explore', COL.black, { bold: true });
   drawCog();
@@ -851,6 +859,7 @@ function drawSettings() {
   y += 15 + settingsIntro(y + 14);
   rect(CX0, y, 342, y, COL.line);
   y += 9;
+  y = settingsPart(y, 'Explore');
   tick('set:todo', CX0 + 2, y, !S.todo.hidden, 'Show Things to do', () => {
     S.todo.hidden = !S.todo.hidden;
     saveSettings();
@@ -890,6 +899,10 @@ function settingsIntro(y) {
   text(CX0, y, 'Choose what you see in Explore and Guest Rooms.', COL.dim);
   return 14;
 }
+function settingsPart(y, title) {
+  text(CX0, y, title, COL.black, { bold: true });
+  return y + 17;
+}
 function moreSettings(y) {
   tick('set:allopen', CX0 + 2, y, !!S.pub.allOpen, 'Show all categories open', () => {
     S.pub.allOpen = !S.pub.allOpen;
@@ -899,9 +912,27 @@ function moreSettings(y) {
     saveSettings();
   });
   text(CX0 + 21, y + 14, 'All public rooms on one page, not a page per category.', COL.dim);
-  y += 36;
-  text(CX0 + 2, y, 'Friends in Explore and Recommended Rooms', COL.black, { bold: true });
-  y += 16;
+  y += 31;
+  rect(CX0, y, 342, y, COL.line);
+  y = settingsPart(y + 8, 'Guest Rooms');
+  for (const [k, cat, label, line] of [
+    ['noQuests', 'QUEST', 'Show Quests', 'The Quests category at the top of Guest Rooms.'],
+    ['noEc', 'EC', 'Show EC Events', 'The Event Creator games at the top of Guest Rooms.'],
+  ]) {
+    tick('set:' + k, CX0 + 2, y, !S.rooms[k], label, () => {
+      S.rooms[k] = !S.rooms[k];
+      if (S.rooms.cat === cat) S.rooms.cat = 'all';
+      saveSettings();
+    });
+    text(CX0 + 21, y + 14, line, COL.dim);
+    y += 33;
+  }
+  y -= 2;
+  rect(CX0, y, 342, y, COL.line);
+  y += 8;
+  text(CX0, y, 'Friends in Explore and Guest Rooms', COL.black, { bold: true });
+  text(CX0, y + 13, 'Whose heads you see in Things to do and on rooms.', COL.dim);
+  y += 31;
 
   for (const [k, label, lx, dx] of [
     ['all', 'Friends', 0, 12],

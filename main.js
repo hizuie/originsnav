@@ -51,6 +51,10 @@ function setupPage() {
   buttonGroup('new', S.todo.newUser ? 1 : 0, value => {
     S.todo.newUser = value === 1;
   });
+  buttonGroup('quests', 0, value => {
+    S.questsDone = value === 1;
+    if (S.questsDone && S.rooms.cat === 'QUEST') S.rooms.cat = 'all';
+  });
   window.addEventListener('resize', place);
   document.getElementById('toolbtn').addEventListener('click', () => setOpen(true));
 }
