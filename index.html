@@ -11,8 +11,20 @@
   <div id="navwin"><canvas id="nav" width="363" height="453" aria-label="Hotel Navigator"></canvas></div>
 </main>
 
-<div id="view" role="group" aria-label="View">
-  <button data-zoom="1">1x</button><button data-zoom="1.5">1.5x</button><button data-zoom="2">2x</button><button data-zoom="2.5">2.5x</button><button data-zoom="3">3x</button>
+<div id="demo" role="group" aria-label="Demo">
+  <span>Skills</span>
+  <button data-skills="2">2</button>
+  <button data-skills="3">+1</button>
+  <span>View as</span>
+  <button data-new="0">Regular</button>
+  <button data-new="1">New Habbo</button>
+</div>
+<div id="view" role="group" aria-label="Zoom">
+  <button data-zoom="1">1x</button>
+  <button data-zoom="1.5">1.5x</button>
+  <button data-zoom="2">2x</button>
+  <button data-zoom="2.5">2.5x</button>
+  <button data-zoom="3">3x</button>
 </div>
 <button id="toolbtn" title="Open the Navigator"><img src="assets/sprites/navigator_inactive.png" alt="Navigator"></button>
 <div id="errors" role="alert"></div>
@@ -20,8 +32,9 @@
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="ui.js"></script>
-<script src="page.js"></script>
 <script src="app.js"></script>
-<script src="feedback.js"></script>
+<script src="explore.js"></script>
+<script src="rooms.js"></script>
+<script src="main.js"></script>
 </body>
 </html>
